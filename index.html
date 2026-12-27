@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>安庆市土地覆盖监测</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div><h1>安庆市土地覆盖监测</h1><span>2020 · 2023 · 2026</span></div>
+    </div>
+    <nav class="views" aria-label="主视图">
+      <button id="workspace-tab" aria-pressed="true">地图工作台</button>
+      <button id="gallery-tab" aria-pressed="false">专题图集</button>
+      <button id="workflow-tab" aria-pressed="false">数据与流程</button>
+    </nav>
+    <span class="offline"><i></i> 离线数据</span>
+  </header>
+
+  <main id="workspace" class="workspace">
+    <aside class="layers" aria-label="图层与图例">
+      <div class="pane-title"><h2>图层</h2><span>安庆市</span></div>
+      <div id="layer-list"></div>
+      <section class="legend-section" aria-labelledby="legend-title">
+        <div class="legend-top"><h3 id="legend-title">分类图例</h3><button id="clear-filter" hidden>重置</button></div>
+        <div id="legend"></div>
+      </section>
+    </aside>
+
+    <section class="map-pane" aria-labelledby="layer-title">
+      <header class="map-header">
+        <div><p id="layer-kicker">土地覆盖分布</p><h2 id="layer-title">2026 年</h2></div>
+        <div class="map-actions">
+          <label><input type="checkbox" id="show-boundary" checked> 区县边界</label>
+          <button id="open-details" class="outline-button">统计表 <span aria-hidden="true">↗</span></button>
+        </div>
+      </header>
+      <div id="viewport" class="viewport" tabindex="0" aria-label="安庆市地图，可拖动或用方向键平移，用加号和减号缩放">
+        <canvas id="map" aria-label="安庆市土地覆盖或地类转移分布"></canvas>
+        <div class="map-tools" aria-label="地图工具">
+          <button id="zoom-in" title="放大" aria-label="放大">+</button>
+          <button id="zoom-out" title="缩小" aria-label="缩小">−</button>
+          <button id="reset-view" title="回到全图" aria-label="回到全图">⌂</button>
+        </div>
+        <div class="north" aria-label="格网北"><span>N</span><i></i></div>
+        <div id="loading" class="map-message" role="status" hidden></div>
+        <div id="inspect" class="inspect" hidden></div>
+        <div class="map-overlay"><div id="scale"><span></span><i></i></div><span class="map-hint">滚轮缩放 · 拖动平移</span></div>
+      </div>
+      <footer class="map-status">
+        <span><i></i>三期共同覆盖</span>
+        <output id="point-status">将指针移到地图上查看位置</output>
+        <span class="projection">LAEA 等积投影</span>
+      </footer>
+    </section>
+
+    <aside class="analysis" aria-labelledby="analysis-title">
+      <div class="pane-title"><h2 id="analysis-title">统计概览</h2><span>km²</span></div>
+      <div id="analysis-body"></div>
+    </aside>
+  </main>
+
+  <section id="gallery" class="gallery" hidden aria-labelledby="gallery-title">
+    <div class="gallery-head">
+      <div><p>安庆市 / 研究图件</p><h2 id="gallery-title">专题图集</h2></div>
+      <a href="figures/anqing_figure_atlas.pdf" target="_blank" rel="noopener" class="outline-button">打开 PDF 图集 ↗</a>
+    </div>
+    <div id="figure-list"></div>
+  </section>
+
+  <section id="workflow" class="gallery workflow" hidden aria-labelledby="workflow-title">
+    <header class="gallery-head">
+      <div><p>安庆市 · 2020 / 2023 / 2026</p><h2 id="workflow-title">数据与流程</h2></div>
+      <a class="outline-button" href="figures/modelbuilder_workflow.pdf" target="_blank" rel="noopener">打开模型流程 PDF ↗</a>
+    </header>
+    <ol class="workflow-steps">
+      <li><span class="workflow-tool">Google Earth Engine</span><h3>遥感影像分类</h3><p>对 Sentinel-2 影像去云并合成，参考 CLCD 地类体系，结合光谱波段、遥感指数和样本训练随机森林。</p><p class="workflow-output">输出三期九类分类栅格</p></li>
+      <li><span class="workflow-tool">数据预处理</span><h3>统一比较范围</h3><p>统一等积投影与 10 米网格，取三期有效像元的交集。</p><p class="workflow-output">输出对齐栅格与共同掩膜</p></li>
+      <li><span class="workflow-tool">ArcGIS Pro ModelBuilder</span><h3>统计面积与转移</h3><p>按掩膜提取、构建栅格属性表、导出表、计算字段并合并。用面积制表计算两段转移矩阵。</p><p class="workflow-output">输出年度面积表与双期矩阵</p></li>
+      <li><span class="workflow-tool">File Geodatabase</span><h3>结果入库与展示</h3><p>用批次编号和地类编码关联统计记录。离线看板读取本地导出的数据。</p><p class="workflow-output">查询地类面积与转移去向</p></li>
+    </ol>
+
+    <div class="workflow-grid">
+      <section class="workflow-card" aria-labelledby="workflow-requirements">
+        <h3 id="workflow-requirements">系统需求</h3>
+        <dl>
+          <dt>制图与分析人员</dt><dd>在统一的空间范围和分类口径下比较不同年份，并能复现分析过程。</dd>
+          <dt>成果管理人员</dt><dd>按批次、年份和地类管理面积与转移记录，可追溯统计范围和输入期次。</dd>
+          <dt>成果查看者</dt><dd>离线浏览地图、筛选转移方向、查看统计表并导出 CSV。</dd>
+        </dl>
+      </section>
+      <section class="workflow-card" aria-labelledby="workflow-db">
+        <h3 id="workflow-db">数据库结构</h3>
+        <dl>
+          <dt>分析批次 <code>analysis_run</code></dt><dd>记录研究区、年份、网格和共同覆盖面积。</dd>
+          <dt>地类字典 <code>land_class</code></dt><dd>维护地类编码及名称。</dd>
+          <dt>年度地类面积 <code>annual_area</code></dt><dd>按批次、年份和地类记录像元数与面积。</dd>
+          <dt>相邻期地类转移 <code>transition_area</code></dt><dd>按批次、相邻年份及转移方向记录像元数与面积。</dd>
+        </dl>
+      </section>
+    </div>
+
+    <div class="workflow-grid">
+      <section class="workflow-card" aria-labelledby="workflow-example">
+        <h3 id="workflow-example">查询示例 · 耕地转为不透水面</h3>
+        <p>按期初地类 1 和期末地类 8 查询，点击任一时期查看空间分布。</p>
+        <div class="workflow-examples">
+          <button class="outline-button" data-example="2020-2023">2020–2023</button>
+          <button class="outline-button" data-example="2023-2026">2023–2026</button>
+        </div>
+        <p class="note">转移记录反映遥感分类结果，可用于定位影像复核区域。</p>
+      </section>
+      <figure class="workflow-card workflow-evidence">
+        <a href="figures/modelbuilder_parameters.png" target="_blank" rel="noopener">
+          <img src="figures/modelbuilder_parameters.png" alt="ArcGIS Pro 原生 ModelBuilder 工具的输入和输出参数窗口" loading="lazy">
+        </a>
+        <figcaption>ModelBuilder 参数窗口</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <dialog id="details-dialog">
+    <header class="dialog-head"><h2 id="details-title">统计表</h2><button class="close-dialog" aria-label="关闭统计表">×</button></header>
+    <div class="dialog-tools">
+      <input id="table-search" type="search" placeholder="搜索地类或转移方向" aria-label="搜索统计表">
+      <button id="download-csv" class="outline-button">下载 CSV</button>
+    </div>
+    <div id="table-view"></div>
+  </dialog>
+  <noscript>请启用浏览器的 JavaScript，以显示地图和统计。</noscript>
+</body>
+</html>
+
